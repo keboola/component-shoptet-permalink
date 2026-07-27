@@ -72,7 +72,14 @@ class Component(ComponentBase):
         if not dt_to_str:
             dt_to_str = 'now'
 
-        start_date, end_date = date.parse_datetime_interval(dt_since_str, dt_to_str)
+        try:
+            start_date, end_date = date.parse_datetime_interval(dt_since_str, dt_to_str)
+        except TypeError as exc:
+            raise UserException(
+                f"Cannot parse the configured date range (date_since='{dt_since_str}', "
+                f"date_to='{dt_to_str}'). Please use the YYYY-MM-DD format or a relative "
+                f"expression such as '5 days ago'."
+            ) from exc
         backfill_mode = loading_options.get('backfill_mode')
 
         if backfill_mode:

@@ -9,6 +9,7 @@ from pathlib import Path
 
 import mock
 from freezegun import freeze_time
+from keboola.component.exceptions import UserException
 
 from component import Component
 
@@ -35,6 +36,18 @@ class TestComponent(unittest.TestCase):
                    '&hash=1234'
         changed = self.component._add_date_url_parameters(url, '2020-01-01', '2021-01-01')
         self.assertEqual(changed, expected)
+
+    # regression test: an unparseable "date_since"/"date_to" value used to make the
+    # underlying date-parsing helper return None internally, which crashed run() with
+    # an opaque "unsupported operand type(s) for -: 'datetime.datetime' and 'NoneType'"
+    # TypeError (exit code 2) instead of a clear, user-actionable error.
+    @mock.patch.dict(os.environ, {
+        'KBC_DATADIR': Path(__file__).parent.joinpath('sample-config-invalid-date').as_posix()
+    })
+    def test_run_unparseable_date_since_raises_user_exception(self):
+        component = Component()
+        with self.assertRaisesRegex(UserException, "Cannot parse the configured date range"):
+            component.run()
 
 
 if __name__ == "__main__":
