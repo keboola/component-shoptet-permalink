@@ -1,0 +1,23 @@
+{
+  "storage": {
+    "input": {
+      "files": [],
+      "tables": []
+    },
+    "output": {
+      "files": [],
+      "tables": []
+    }
+  },
+  "parameters": {
+    "shop_name": "test",
+    "base_url": "ss",
+    "orders_url": "https://www.eshop.cz/export/orders.csv",
+    "src_charset": "windows-1250",
+    "delimiter": ";",
+    "additional_data": [],
+    "loading_options": {
+      "date_since": "not-a-real-date"
+    }
+  }
+}
