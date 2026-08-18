@@ -49,6 +49,36 @@ class TestComponent(unittest.TestCase):
         with self.assertRaisesRegex(UserException, "Cannot parse the configured date range"):
             component.run()
 
+    # regression test: an "additional_data" row without a "url" used to crash run() with
+    # a bare KeyError: 'url', which the platform reports as an opaque internal error
+    # (exit code 2) with no message for the user. It must now fail as a UserException
+    # (exit code 1) that names the offending row and the missing field.
+    @mock.patch.dict(os.environ, {
+        'KBC_DATADIR': Path(__file__).parent.joinpath('sample-config-incomplete-additional-data').as_posix()
+    })
+    def test_run_additional_data_without_url_raises_user_exception(self):
+        component = Component()
+        with self.assertRaisesRegex(UserException, r"Additional data item #1 is missing the required 'url' field"):
+            component.run()
+
+    def test_check_urls_complete_additional_data_passes(self):
+        params = {
+            'additional_data': [
+                {'name': 'store_visitors', 'url': 'https://www.example.com/export/store_visitors.csv'}
+            ]
+        }
+        # a fully filled-in row must keep passing validation exactly as before
+        self.component._check_urls(params)
+
+    def test_check_urls_invalid_additional_data_url_keeps_original_message(self):
+        # a row that has a "url" must keep its previous handling: the pre-existing
+        # "not a valid url" error, not the new missing-field one
+        for url in ('https://www.example.com/export/store_visitors.xml', ''):
+            with self.subTest(url=url):
+                params = {'additional_data': [{'name': 'store_visitors', 'url': url}]}
+                with self.assertRaisesRegex(UserException, "is not a valid url"):
+                    self.component._check_urls(params)
+
 
 if __name__ == "__main__":
     # import sys;sys.argv = ['', 'Test.testName']

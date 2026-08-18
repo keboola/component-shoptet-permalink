@@ -325,8 +325,17 @@ class Component(ComponentBase):
                         f"please provide a CSV format export URL. "
                         f"If you are having trouble with creating permanent links, "
                         f"please visit the component's documentation.")
-        for additional_datum in params.get(KEY_ADDITIONAL_DATA, []):
+        for index, additional_datum in enumerate(params.get(KEY_ADDITIONAL_DATA, []), start=1):
             url_found = True
+            # "url" is dereferenced right below, so a row without it used to blow up with
+            # a bare KeyError/TypeError - an opaque internal error (exit 2) that told the
+            # user nothing. Rows that do carry a "url" keep their previous handling
+            # unchanged, including the "is not a valid url" message for an empty or
+            # non-CSV value.
+            if additional_datum.get("url") is None:
+                raise UserException(f"Additional data item #{index} is missing the required 'url' field. "
+                                    f"Please fill in the CSV export URL for every additional data row "
+                                    f"in the configuration, or remove the incomplete row.")
             if not self._is_csv_url(additional_datum["url"]):
                 raise UserException(f"{additional_datum['url']} is not a valid url. "
                                     f"The export URL is most likely in unsupported format, "
